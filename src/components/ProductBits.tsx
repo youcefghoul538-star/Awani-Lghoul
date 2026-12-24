@@ -10,10 +10,13 @@ export function ProductImage({ product, eager = false }: { product: Product; eag
   const { categoryById } = useCatalog()
   const { L } = useI18n()
   const icon = categoryById.get(product.categoryId)?.icon ?? 'default'
-  const src = product.image || placeholderImage(icon, product.sku)
+  const [broken, setBroken] = useState('')
+  const fallback = placeholderImage(icon, product.sku)
+  const src = product.image && product.image !== broken ? product.image : fallback
   return (
     <img
       src={src}
+      onError={() => product.image && setBroken(product.image)}
       alt={L(product.name)}
       width={400}
       height={400}

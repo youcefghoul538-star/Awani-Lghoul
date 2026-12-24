@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Field } from '../components/Form'
+import { SUPABASE_CONFIGURED } from '../data/config'
 import { db } from '../data/db'
 import { useCollection } from '../data/store'
 import { useI18n } from '../i18n'
@@ -82,6 +83,7 @@ export default function Contact() {
         )}
       </section>
 
+      {!SUPABASE_CONFIGURED && (
       <section className="card" id="suivi">
         <h2>{t('contact.track')}</h2>
         <p className="muted small">{t('contact.trackHint')}</p>
@@ -105,6 +107,7 @@ export default function Contact() {
           </div>
         )}
       </section>
+      )}
     </div>
   )
 }

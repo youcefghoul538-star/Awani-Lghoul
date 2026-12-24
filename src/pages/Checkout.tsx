@@ -1,3 +1,4 @@
+import { RemoteError } from '../services/remoteSubmission'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Field, WilayaSelect } from '../components/Form'
@@ -29,7 +30,7 @@ function validate(f: Form): Errors {
 }
 
 export default function Checkout() {
-  const { t, lang, money } = useI18n()
+  const { t, lang, money, L } = useI18n()
   const { resolved, subtotal, count } = useResolvedCart()
   const { productById } = useCatalog()
   const nav = useNavigate()
@@ -54,7 +55,8 @@ export default function Checkout() {
     setErrors(errs)
     if (Object.keys(errs).length) {
       setSubmitError(t('err.fix'))
-      document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      // after React has rendered the error state
+      window.setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 0)
       return
     }
     if (orderable.length !== resolved.length) {
@@ -82,7 +84,7 @@ export default function Checkout() {
       }
     } catch (err) {
       if (err instanceof ServiceError && err.code === 'INSUFFICIENT_STOCK') {
-        const names = err.shortages.map((s) => productById.get(s.productId)?.name.fr ?? s.productId).join(', ')
+        const names = err.shortages.map((s) => L(productById.get(s.productId)?.name) || s.productId).join(', ')
         setSubmitError(`${t('err.stock')} ${names}`)
         inFlight.current = false
         setSubmitting(false)
@@ -97,7 +99,7 @@ export default function Checkout() {
         setSubmitting(false)
         return
       }
-      setSubmitError(err instanceof StorageFullError ? t('err.storage') : err instanceof Error ? err.message : err instanceof ServiceError ? err.message : String(err))
+      setSubmitError(err instanceof StorageFullError ? t('err.storage') : err instanceof RemoteError ? t(err.key) : err instanceof Error ? err.message : err instanceof ServiceError ? err.message : String(err))
       inFlight.current = false
       setSubmitting(false)
       return
@@ -113,6 +115,8 @@ export default function Checkout() {
       <p className="muted">{t('checkout.subtitle')}</p>
       <div className="cartgrid">
         <form className="card form" onSubmit={submit} noValidate>
+          <fieldset>
+          <legend>{t('checkout.you')}</legend>
           <Field label={t('checkout.fullName')} required error={errors.fullName && t(errors.fullName)}>
             {(a) => (
               <input id={a.id} value={f.fullName} onChange={(e) => set('fullName', e.target.value)} autoComplete="name" aria-invalid={a.invalid} aria-describedby={a.describedBy} />
@@ -123,6 +127,9 @@ export default function Checkout() {
               <input id={a.id} type="tel" dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} autoComplete="tel" aria-invalid={a.invalid} aria-describedby={a.describedBy} placeholder="05 55 12 34 56" />
             )}
           </Field>
+          </fieldset>
+          <fieldset>
+          <legend>{t('checkout.delivery')}</legend>
           <Field label={t('checkout.wilaya')} required error={errors.wilaya && t(errors.wilaya)}>
             {(a) => <WilayaSelect id={a.id} value={f.wilaya} onChange={(v) => set('wilaya', v)} invalid={a.invalid} describedBy={a.describedBy} />}
           </Field>
@@ -134,13 +141,19 @@ export default function Checkout() {
           <Field label={t('checkout.notes')}>
             {(a) => <textarea id={a.id} rows={2} value={f.notes} onChange={(e) => set('notes', e.target.value)} />}
           </Field>
+          </fieldset>
+          <p className="form__total">
+            <span>{t('cart.subtotal')}</span>
+            <strong>{money(subtotal)}</strong>
+          </p>
           {submitError && (
             <div className="alert alert--bad" role="alert">
               {submitError}
             </div>
           )}
           <button type="submit" disabled={submitting} className="btn btn--primary btn--lg btn--block">
-            {submitting ? 'Envoi en cours…' : t('checkout.submit')}
+            {submitting && <span className="spinner" aria-hidden="true" />}
+              {submitting ? t('common.sending') : t('checkout.submit')}
           </button>
         </form>
 
@@ -150,7 +163,7 @@ export default function Checkout() {
             {resolved.map((r) => (
               <li key={`${r.line.kind}-${r.line.id}`}>
                 <span>
-                  <bdi>{r.line.qty}×</bdi> {r.name}
+                  <bdi>{r.line.qty}×</bdi> {r.product ? L(r.product.name) : L(r.bundle?.title)}
                 </span>
                 <span>{money(r.unitPrice * r.line.qty)}</span>
               </li>

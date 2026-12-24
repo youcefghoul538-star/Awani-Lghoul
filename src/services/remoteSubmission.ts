@@ -13,14 +13,33 @@ export interface RemoteQuoteInput {
   lang: Lang
 }
 
-function message(error: { message?: string; details?: string; hint?: string }): string {
+export type RemoteErrorKey = 'err.remoteStock' | 'err.remoteMissing' | 'err.remoteRate' | 'err.remoteInvalid' | 'err.remoteNetwork' | 'err.remoteOther'
+
+/** Carries a translation key so the storefront shows the message in the visitor's language. */
+export class RemoteError extends Error {
+  readonly key: RemoteErrorKey
+  constructor(key: RemoteErrorKey, detail = '') {
+    super(detail || key)
+    this.name = 'RemoteError'
+    this.key = key
+  }
+}
+
+function toError(error: { message?: string; details?: string; hint?: string }): RemoteError {
   const raw = [error.message, error.details, error.hint].filter(Boolean).join(' — ')
-  if (/INSUFFICIENT_STOCK/i.test(raw)) return 'Stock insuffisant pour confirmer cette demande. Contactez le magasin.'
-  if (/NOT_FOUND/i.test(raw)) return 'Un produit sélectionné n’est plus disponible. Actualisez le catalogue.'
-  if (/RATE_LIMIT/i.test(raw)) return 'Trop de demandes depuis ce numéro. Réessayez dans une heure ou appelez-nous.'
-  if (/VALIDATION/i.test(raw)) return 'Les informations envoyées sont invalides. Vérifiez le formulaire et réessayez.'
-  if (/Failed to fetch|NetworkError|fetch failed/i.test(raw)) return 'Connexion impossible au serveur. Vérifiez Internet puis réessayez.'
-  return raw || 'Une erreur serveur est survenue. Réessayez plus tard.'
+  const key: RemoteErrorKey = /INSUFFICIENT_STOCK/i.test(raw)
+    ? 'err.remoteStock'
+    : /NOT_FOUND/i.test(raw)
+      ? 'err.remoteMissing'
+      : /RATE_LIMIT/i.test(raw)
+        ? 'err.remoteRate'
+        : /VALIDATION/i.test(raw)
+          ? 'err.remoteInvalid'
+          : /Failed to fetch|NetworkError|fetch failed/i.test(raw)
+            ? 'err.remoteNetwork'
+            : 'err.remoteOther'
+  if (key === 'err.remoteOther') console.error('[order]', raw)
+  return new RemoteError(key, raw)
 }
 
 export async function createRetailOrderRemote(input: RemoteRetailOrderInput): Promise<{ ref: string; receiptToken: string; total: number }> {
@@ -29,9 +48,9 @@ export async function createRetailOrderRemote(input: RemoteRetailOrderInput): Pr
     p_lines: input.lines,
     p_lang: input.lang,
   })
-  if (error) throw new Error(message(error))
+  if (error) throw toError(error)
   if (!data || typeof data.ref !== 'string' || typeof data.receipt_token !== 'string') {
-    throw new Error('Le serveur n’a pas retourné une référence de commande valide.')
+    throw new RemoteError('err.remoteOther')
   }
   return { ref: data.ref, receiptToken: data.receipt_token, total: Number(data.total ?? 0) }
 }
@@ -42,8 +61,8 @@ export async function submitQuoteRemote(input: RemoteQuoteInput): Promise<{ ref:
     p_lines: input.lines,
     p_lang: input.lang,
   })
-  if (error) throw new Error(message(error))
-  if (!data || typeof data.ref !== 'string') throw new Error('Le serveur n’a pas retourné une référence de demande valide.')
+  if (error) throw toError(error)
+  if (!data || typeof data.ref !== 'string') throw new RemoteError('err.remoteOther')
   return { ref: data.ref }
 }
 

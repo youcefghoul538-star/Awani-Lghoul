@@ -1,9 +1,9 @@
-import { memo, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import { addToCart, addToQuote, type Mode } from '../state/cart'
 import type { Product } from '../types'
-import { IconCart, IconQuote } from './Icons'
+import { IconCart, IconCheck, IconQuote } from './Icons'
 import { Price, ProductImage, QtyStepper, StockBadge } from './ProductBits'
 import { useToast } from './Toast'
 
@@ -11,11 +11,17 @@ export const ProductCard = memo(function ProductCard({ product, mode }: { produc
   const { t, L } = useI18n()
   const toast = useToast()
   const [qty, setQty] = useState(1)
+  const [added, setAdded] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
   const out = product.stock <= 0
   const name = L(product.name)
 
   const addRetail = () => {
     addToCart('product', product.id, 1, product.stock)
+    setAdded(true)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setAdded(false), 1600)
     toast.show(t('toast.added', { name }), { to: '/panier', actionLabel: t('toast.view') })
   }
   const addWholesale = (n: number) => {
@@ -44,7 +50,7 @@ export const ProductCard = memo(function ProductCard({ product, mode }: { produc
         {mode === 'retail' ? (
           <>
             <button type="button" className="btn btn--primary btn--block" onClick={addRetail} disabled={out}>
-              <IconCart size={17} /> {t('product.add')}
+              {added ? <IconCheck size={17} /> : <IconCart size={17} />} {t(added ? 'product.added' : 'product.add')}
             </button>
             <button type="button" className="linkbtn" onClick={() => addWholesale(1)}>
               <IconQuote size={15} /> {t('product.wholesale')}

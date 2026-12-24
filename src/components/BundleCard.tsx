@@ -26,12 +26,13 @@ export const BundleCard = memo(function BundleCard({ bundle, mode }: { bundle: B
 
   return (
     <article className="bcard">
-      <div className="bcard__collage" aria-hidden="true">
+      <div className={`bcard__collage bcard__collage--${Math.min(items.length, 4)}`} aria-hidden="true">
         {items.slice(0, 4).map((i) => (
           <ProductImage key={i.p.id} product={i.p} />
         ))}
       </div>
       <div className="bcard__body">
+        <span className="bcard__tag">{t('bundles.tag')}</span>
         <h3 className="bcard__title">{title}</h3>
         <div className="bcard__incl">{t('bundles.includes')}</div>
         <ul className="bcard__list">

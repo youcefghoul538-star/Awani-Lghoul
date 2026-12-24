@@ -87,6 +87,25 @@ export const IconStore = ({ size, ...r }: P) => (
   </svg>
 )
 
+export const IconTruck = ({ size, ...r }: P) => (
+  <svg {...base(size)} {...r}>
+    <path d="M3 6h11v10H3zM14 10h4l3 3v3h-7" />
+    <circle cx="7" cy="17.5" r="1.8" />
+    <circle cx="17" cy="17.5" r="1.8" />
+  </svg>
+)
+export const IconChat = ({ size, ...r }: P) => (
+  <svg {...base(size)} {...r}>
+    <path d="M4 5h16v11H9l-5 4z" />
+  </svg>
+)
+export const IconTag = ({ size, ...r }: P) => (
+  <svg {...base(size)} {...r}>
+    <path d="M3 3h8l10 10-8 8L3 11z" />
+    <circle cx="7.5" cy="7.5" r="1.3" />
+  </svg>
+)
+
 /** Original logo mark: a house with an arched door. */
 export function LogoMark({ size = 34 }: { size?: number }) {
   return (

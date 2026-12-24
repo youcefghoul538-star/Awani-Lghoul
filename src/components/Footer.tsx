@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { SUPABASE_CONFIGURED } from '../data/config'
 import { useI18n } from '../i18n'
 import { useSettings } from '../state/hooks'
 import { BrandLogo } from './BrandLogo'
@@ -40,9 +41,11 @@ export function Footer() {
             <li>
               <Link to="/contact">{t('nav.contact')}</Link>
             </li>
-            <li>
-              <Link to="/contact#suivi">{t('contact.track')}</Link>
-            </li>
+            {!SUPABASE_CONFIGURED && (
+              <li>
+                <Link to="/contact#suivi">{t('contact.track')}</Link>
+              </li>
+            )}
           </ul>
         </div>
       </div>

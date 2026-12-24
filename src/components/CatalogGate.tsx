@@ -13,8 +13,13 @@ export function CatalogGate({ children }: { children: ReactNode }) {
   if (status === 'ready') return <>{children}</>
   if (status === 'loading') {
     return (
-      <div className="empty" role="status" aria-live="polite">
-        <p>{t('catalog.loading')}</p>
+      <div role="status" aria-live="polite">
+        <p className="sr-only">{t('catalog.loading')}</p>
+        <div className="pgrid" aria-hidden="true">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="skeleton" />
+          ))}
+        </div>
       </div>
     )
   }

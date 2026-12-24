@@ -25,22 +25,16 @@ const GLYPHS: Record<string, (a: string, b: string) => string> = {
 
 export const GLYPH_KEYS = Object.keys(GLYPHS).filter((k) => k !== 'default')
 
-function hash(s: string): number {
-  let h = 0
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
-  return h
-}
-
 const cache = new Map<string, string>()
 
 export function placeholderImage(glyph: string, seed: string): string {
   const key = `${glyph}|${seed}`
   const hit = cache.get(key)
   if (hit) return hit
-  const hue = [28, 160, 205, 12, 190, 340, 45, 265][hash(seed) % 8]
-  const bg = `hsl(${hue} 32% 94%)`
-  const a = `hsl(${hue} 34% 66%)`
-  const b = `hsl(${hue} 40% 44%)`
+  // one neutral palette: placeholders must not compete with real product photos
+  const bg = '#f2efed'
+  const a = '#d3ccc8'
+  const b = '#b9b0ab'
   const draw = GLYPHS[glyph] ?? GLYPHS.default
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="${bg}"/>${draw(a, b)}</svg>`
   const uri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`

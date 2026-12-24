@@ -1,3 +1,4 @@
+import { RemoteError } from '../services/remoteSubmission'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Field, WilayaSelect } from '../components/Form'
@@ -76,7 +77,8 @@ export default function QuoteRequest() {
     setErrors(errs)
     if (Object.keys(errs).length) {
       setSubmitError(t('err.fix'))
-      document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      // after React has rendered the error state
+      window.setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 0)
       return
     }
     setSubmitError('')
@@ -92,7 +94,7 @@ export default function QuoteRequest() {
       }
       ref = SUPABASE_CONFIGURED ? (await submitQuoteRemote(input)).ref : submitQuote(input).ref
     } catch (err) {
-      setSubmitError(err instanceof StorageFullError ? t('err.storage') : err instanceof Error ? err.message : err instanceof ServiceError ? err.message : String(err))
+      setSubmitError(err instanceof StorageFullError ? t('err.storage') : err instanceof RemoteError ? t(err.key) : err instanceof Error ? err.message : err instanceof ServiceError ? err.message : String(err))
       inFlight.current = false
       setSubmitting(false)
       return
@@ -105,10 +107,16 @@ export default function QuoteRequest() {
     <div className="cartpage">
       <h1>{t('quote.title')}</h1>
       <p className="muted">{t('quote.intro')}</p>
+      <ol className="steps">
+        <li aria-current="step">{t('quote.step1')}</li>
+        <li>{t('quote.step2')}</li>
+        <li>{t('quote.step3')}</li>
+      </ol>
       <div className="cartgrid cartgrid--quote">
         <form className="form" onSubmit={submit} noValidate>
           <section className="card">
             <h2>{t('quote.items')}</h2>
+            <p className="muted small">{t('quote.totals', { n: resolved.length, units: resolved.reduce((s, r) => s + r.item.qty, 0) })}</p>
             <ul className="lines lines--plain">
               {resolved.map((r) => (
                 <li key={r.product.id} className="line line--quote">
@@ -175,7 +183,8 @@ export default function QuoteRequest() {
               </div>
             )}
             <button type="submit" disabled={submitting} className="btn btn--accent btn--lg btn--block">
-              {submitting ? 'Envoi en cours…' : t('quote.submit')}
+              {submitting && <span className="spinner" aria-hidden="true" />}
+              {submitting ? t('common.sending') : t('quote.submit')}
             </button>
           </section>
         </form>

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BundleCard } from '../components/BundleCard'
+import { CategoryTiles } from '../components/CategoryTiles'
+import { Hero, scrollToCatalog } from '../components/Hero'
 import { ProductCard } from '../components/ProductCard'
 import { TrustBar } from '../components/TrustBar'
 import { useI18n } from '../i18n'
@@ -19,7 +21,7 @@ const SORT_LABEL = {
 
 export default function Home() {
   const { t, lang, L } = useI18n()
-  const { activeProducts, categories, activeBundles, categoryById } = useCatalog()
+  const { activeProducts, categories, activeBundles, categoryById, settings } = useCatalog()
   const mode = useMode()
   const [params, setParams] = useSearchParams()
 
@@ -37,6 +39,10 @@ export default function Home() {
 
   const [visible, setVisible] = useState(PAGE_SIZE)
   useEffect(() => setVisible(PAGE_SIZE), [q, cat, inStockOnly, sort])
+
+  useEffect(() => {
+    if (cat) scrollToCatalog()
+  }, [cat])
 
   const featured = useMemo(() => activeProducts.filter((p) => p.featured && p.stock > 0).slice(0, 10), [activeProducts])
 
@@ -56,7 +62,14 @@ export default function Home() {
 
   return (
     <>
-      {!filtersActive && <TrustBar productCount={activeProducts.length} />}
+      {filtersActive ? (
+        <h1 className="sr-only">{settings.businessName}</h1>
+      ) : (
+        <>
+          <Hero products={activeProducts} mode={mode} />
+          <CategoryTiles categories={categories} products={activeProducts} />
+        </>
+      )}
       {!filtersActive && featured.length > 0 && (
         <section className="section" aria-labelledby="h-featured">
           <div className="section__head">
@@ -72,7 +85,23 @@ export default function Home() {
         </section>
       )}
 
-      <section className="section" aria-labelledby="h-all">
+      {!filtersActive && activeBundles.length > 0 && (
+        <section className="section" aria-labelledby="h-bundles">
+          <div className="section__head">
+            <h2 id="h-bundles">{t('bundles.title')}</h2>
+            <Link to="/packs" className="link">
+              {t('bundles.seeAll')}
+            </Link>
+          </div>
+          <div className="bgrid">
+            {activeBundles.slice(0, 3).map((b) => (
+              <BundleCard key={b.id} bundle={b} mode={mode} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="section catalog" id="catalog" aria-labelledby="h-all">
         <div className="section__head section__head--bar">
           <div>
             <h2 id="h-all">{title}</h2>
@@ -124,21 +153,7 @@ export default function Home() {
         )}
       </section>
 
-      {!filtersActive && activeBundles.length > 0 && (
-        <section className="section" aria-labelledby="h-bundles">
-          <div className="section__head">
-            <h2 id="h-bundles">{t('bundles.title')}</h2>
-            <Link to="/packs" className="link">
-              {t('bundles.seeAll')}
-            </Link>
-          </div>
-          <div className="bgrid">
-            {activeBundles.slice(0, 3).map((b) => (
-              <BundleCard key={b.id} bundle={b} mode={mode} />
-            ))}
-          </div>
-        </section>
-      )}
+      {!filtersActive && <TrustBar productCount={activeProducts.length} />}
     </>
   )
 }

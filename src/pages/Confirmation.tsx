@@ -43,7 +43,7 @@ export function OrderConfirmation() {
       <h1>{t('confirm.orderTitle')}</h1>
       <p className="confirm__msg">{t('confirm.orderMsg')}</p>
       <div className="refbox"><span>{t('confirm.ref')}</span><strong dir="ltr">{ref}</strong><small>{t('confirm.keepRef')}</small></div>
-      <p className="muted">Votre demande a été enregistrée. L’équipe vous contactera pour confirmer la disponibilité et les modalités. Aucun stock n’est réservé à cette étape.</p>
+      <p className="muted">{t('confirm.remoteNote')}</p>
       {receipt && (
         <div className="card confirm__detail">
           <h2>{t('confirm.details')}</h2>

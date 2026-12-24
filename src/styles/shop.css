@@ -313,8 +313,6 @@
 }
 .bcard__incl {
   font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--ink-3);
   font-weight: 700;
 }
@@ -588,33 +586,115 @@
 /* Trust strip */
 .trust {
   list-style: none;
-  margin: 0 0 24px;
-  padding: 0;
+  margin: 0 0 30px;
+  padding: 16px 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  border-block: 1px solid var(--line);
+}
+@media (min-width: 900px) {
+  .trust {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .trust__item {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 14px;
-  background: var(--brand-soft);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
 }
 .trust__icon {
-  font-size: 1.4rem;
-  line-height: 1.2;
+  flex: none;
+  color: var(--brand);
 }
 .trust__item strong {
   display: block;
-  color: var(--brand-dark);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  line-height: 1.3;
 }
 .trust__item small {
   display: block;
-  color: var(--muted, #5d6560);
-  font-size: 0.82rem;
+  color: var(--ink-2);
+  font-size: 0.8rem;
   line-height: 1.35;
+}
+/* ---------- Storefront identity: colours taken from the logo (red + black) ---------- */
+.shop {
+  --brand: #a81217;
+  --brand-dark: #870d11;
+  --brand-soft: #fbeaea;
+  --accent: #1f1c1b; /* wholesale */
+  --accent-dark: #000000;
+  --accent-soft: #efecea;
+  --bg: #f8f7f6;
+  --ink: #1c1a19;
+  --ink-2: #494442;
+  --ink-3: #6b6461;
+  --line: #e4e0de;
+  --line-2: #efecea;
+}
+.shop .price__now--sale,
+.shop .badge--sale {
+  color: var(--brand-dark);
+}
+.shop .badge--sale {
+  background: var(--brand-soft);
+}
+.shop .chip--pack {
+  border-color: var(--accent);
+}
+.shop .toolbar .check,
+.shop .selectwrap select,
+.shop .chip,
+.shop .langsw button,
+.shop .modesw button,
+.shop .hact,
+.shop .btn--sm {
+  min-height: 44px;
+}
+.shop .chip {
+  display: inline-flex;
+  align-items: center;
+}
+.shop .langsw button,
+.shop .hact {
+  min-width: 44px;
+  justify-content: center;
+}
+.shop .qty button {
+  width: 44px;
+  min-height: 44px;
+}
+.shop .qty--compact button {
+  width: 36px; /* two-column cards on phones have little width */
+}
+.shop .offerstrip__link {
+  display: inline-block;
+  padding-block: 6px;
+  margin-inline-start: auto;
+}
+.hscroll {
+  scroll-padding-inline: var(--gutter); /* first card keeps the page margin */
+}
+/* whole product visible, never cropped */
+.shop .pimg {
+  object-fit: contain;
+}
+.shop .pcard__media {
+  background: #fff;
+}
+@media (max-width: 859px) {
+  .shop .pdp__media {
+    aspect-ratio: 4 / 3; /* price and buy button come up on phones */
+    background: #fff;
+  }
+}
+@media (max-width: 639px) {
+  .shop .pcard__actions .btn {
+    padding-inline: 6px;
+    font-size: 0.86rem;
+  }
+  .shop .pcard__actions .btn svg {
+    display: none; /* keeps "add to cart" on one line in two-column cards */
+  }
 }

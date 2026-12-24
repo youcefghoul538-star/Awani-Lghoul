@@ -18,7 +18,7 @@ export const MAX_QTY = 9999
 export const cartStore = createStore<CartLine[]>('cart', () => [])
 export const quoteStore = createStore<QuoteItem[]>('quote', () => [])
 export const modeStore = createStore<Mode>('mode', () => 'retail')
-export const langStore = createStore<Lang>('lang', () => 'fr')
+export const langStore = createStore<Lang>('lang', () => 'ar')
 
 const clamp = (n: number, max = MAX_QTY) => Math.max(1, Math.min(max, Math.floor(Number.isFinite(n) ? n : 1)))
 
