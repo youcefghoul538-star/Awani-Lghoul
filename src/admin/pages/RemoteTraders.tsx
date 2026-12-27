@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useToast } from '../../components/Toast'
 import { WILAYAS, wilayaValue } from '../../data/wilayas'
 import { dayKey } from '../../domain/time'
@@ -10,7 +11,7 @@ import { addTraderContact, fetchAdminOrders, fetchAdminQuotes, fetchTraderContac
 import { useRemote } from '../remote/useRemote'
 import { fmt, Modal, PageHead, Pill, QUOTE_STATUS, quoteTone, useDebounced } from '../ui'
 
-const STATUS: Record<TraderStatus, string> = { prospect: 'Prospect', active: 'Client actif', inactive: 'Inactif' }
+export const STATUS: Record<TraderStatus, string> = { prospect: 'Prospect', active: 'Client actif', inactive: 'Inactif' }
 const tone = (t: TraderStatus) => (t === 'active' ? 'ok' : t === 'inactive' ? 'neutral' : 'info')
 const SOURCE: Record<LeadSource, string> = { website_quote: 'Demande de devis (site)', walk_in: 'Passage en magasin', phone: 'Téléphone', referral: 'Recommandation', social: 'Réseaux sociaux', other: 'Autre' }
 const KIND: Record<ContactKind, string> = { call: 'Appel', visit: 'Visite', whatsapp: 'WhatsApp', email: 'Email', other: 'Autre' }
@@ -28,6 +29,15 @@ export default function RemoteTraders() {
   const [editing, setEditing] = useState<{ t: AdminTrader; isNew: boolean } | null>(null)
   const today = dayKey(new Date())
   const all = useMemo(() => traders.data ?? [], [traders.data])
+  // « ?fiche=<id> » opens a contact directly (used by the distribution map)
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get('fiche')
+  useEffect(() => {
+    if (!wanted || !traders.data) return
+    const t = traders.data.find((x) => x.id === wanted)
+    if (t) setEditing({ t: structuredClone(t), isNew: false })
+    setParams({}, { replace: true })
+  }, [wanted, traders.data, setParams])
 
   const rows = useMemo(() => {
     const tokens = normalizeText(dq).split(/\s+/).filter(Boolean)

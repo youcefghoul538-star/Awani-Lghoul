@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useOutlet } from 'react-router-dom'
 import { BrandLogo } from '../components/BrandLogo'
 import { useSettings } from '../state/hooks'
@@ -21,6 +21,9 @@ import RemoteWholesalePricing from './pages/RemoteWholesalePricing'
 import RemoteSettings from './pages/RemoteSettings'
 import RemoteTraders from './pages/RemoteTraders'
 import '../styles/admin.css'
+
+// the 3D libraries and map data are only downloaded when this page is opened
+const RemoteDistribution = lazy(() => import('./pages/RemoteDistribution'))
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -82,6 +85,7 @@ const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: adminUrl('prix-gros'), label: 'Prix de gros (privé)', icon: 'lock' },
   { to: adminUrl('clients'), label: 'Clients', icon: 'users' },
   { to: adminUrl('commercants'), label: 'Commerçants (gros)', icon: 'traders' },
+  { to: adminUrl('carte'), label: 'Carte de distribution', icon: 'map' },
   { to: adminUrl('parametres'), label: 'Paramètres', icon: 'settings' },
 ]
 
@@ -292,6 +296,7 @@ export default function AdminApp() {
         <Route path="prix-gros" element={<RemoteWholesalePricing />} />
         <Route path="clients" element={<RemoteCustomers />} />
         <Route path="commercants" element={<RemoteTraders />} />
+        <Route path="carte" element={<Suspense fallback={<p className="muted" role="status">Chargement de la carte…</p>}><RemoteDistribution /></Suspense>} />
         <Route path="parametres" element={<RemoteSettings />} />
         <Route path="*" element={<Navigate to={adminUrl()} replace />} />
       </Route>

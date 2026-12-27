@@ -10,7 +10,7 @@ import { addNote, fetchAdminQuotes, fetchNotes, fetchWholesalePrices, setQuoteSt
 import { useRemote } from '../remote/useRemote'
 import { fmt, Modal, PageHead, Pill, QUOTE_STATUS, quoteTone, useDebounced } from '../ui'
 
-const TYPE_LABEL: Record<string, string> = {
+export const TYPE_LABEL: Record<string, string> = {
   retailer: 'Commerce de détail',
   reseller: 'Revendeur / grossiste',
   horeca: 'Restaurant / hôtel / café',
