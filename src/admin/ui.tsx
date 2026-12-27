@@ -1,5 +1,6 @@
 import { ServiceError } from '../services/common'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { StorageFullError } from '../data/store'
 import { formatDZD } from '../lib/format'
 import type { OrderStatus, QuoteStatus } from '../types'
@@ -55,7 +56,8 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
       prev?.focus?.()
     }
   }, [onClose])
-  return (
+  // Rendered in <body>: inside .a-main the window can end up underneath the side menu.
+  return createPortal(
     <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={wide ? 'modal__box modal__box--wide' : 'modal__box'} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
         <div className="modal__head">
@@ -66,7 +68,8 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
         </div>
         <div className="modal__body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

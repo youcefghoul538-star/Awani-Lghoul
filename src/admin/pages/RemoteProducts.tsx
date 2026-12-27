@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Field } from '../../components/Form'
 import { useToast } from '../../components/Toast'
 import { uid } from '../../lib/ids'
@@ -12,6 +12,7 @@ import {
   fetchAdminProducts,
   saveProductRow,
   setProductImage,
+  setProductsActive,
   validateProduct,
   type AdminProduct,
 } from '../remote/repo'
@@ -42,6 +43,14 @@ export default function RemoteProducts() {
   const [cat, setCat] = useState('')
   const [editing, setEditing] = useState<{ product: AdminProduct; isNew: boolean } | null>(null)
   const [stockFor, setStockFor] = useState<AdminProduct | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [pending, setPending] = useState<boolean | null>(null) // bulk action awaiting confirmation: true = publish
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [bulkError, setBulkError] = useState('')
+  const bulkLock = useRef(false) // synchronous guard against double clicks
+  const closeConfirm = useCallback(() => {
+    if (!bulkLock.current) setPending(null)
+  }, [])
   const catList = cats.data ?? []
   const catName = (id: string) => catList.find((c) => c.id === id)?.name.fr ?? '—'
 
@@ -51,6 +60,44 @@ export default function RemoteProducts() {
       .filter((p) => !cat || p.categoryId === cat)
       .filter((p) => !tokens.length || tokens.every((t) => normalizeText(`${p.name.fr} ${p.name.ar ?? ''} ${p.name.en ?? ''} ${p.sku}`).includes(t)))
   }, [products.data, dq, cat])
+
+  const chosen = (products.data ?? []).filter((p) => selected.has(p.id))
+  const shownSelected = list.filter((p) => selected.has(p.id)).length
+  const outsideFilter = chosen.length - shownSelected
+  const allShown = list.length > 0 && shownSelected === list.length
+  // Publishing follows the same rules as the product form: an incomplete product is not published.
+  const blocked = pending ? chosen.filter((p) => validateProduct(p)) : []
+  const targets = chosen.filter((p) => !blocked.includes(p))
+
+  const toggle = (ids: string[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      for (const id of ids) {
+        if (on) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+
+  const runBulk = async () => {
+    if (bulkLock.current || pending === null || targets.length === 0) return
+    bulkLock.current = true
+    setBulkBusy(true)
+    setBulkError('')
+    const active = pending
+    const { updated, error } = await setProductsActive(requireSupabase(), targets.map((p) => p.id), active)
+    if (updated.length) await products.reload()
+    toggle(updated, false) // whatever failed stays selected, ready to retry
+    const missed = targets.length - updated.length
+    if (missed > 0) {
+      setBulkError(`${updated.length} produit(s) ${active ? 'publié(s)' : 'masqué(s)'}, ${missed} non modifié(s). ${error || 'La base a refusé la modification (droits insuffisants ou produit supprimé).'}`)
+    } else {
+      toast.show(`${updated.length} produit(s) ${active ? 'publié(s) sur la boutique' : 'masqué(s) de la boutique'}`)
+    }
+    bulkLock.current = false
+    setBulkBusy(false)
+    setPending(null)
+  }
 
   const saved = async (msg: string) => {
     toast.show(msg)
@@ -65,7 +112,7 @@ export default function RemoteProducts() {
         title="Produits"
         subtitle={`${products.data?.length ?? 0} produit(s) — enregistrés dans Supabase`}
         actions={
-          <button type="button" className="btn btn--primary" disabled={catList.length === 0} onClick={() => setEditing({ product: blank(), isNew: true })}>
+          <button type="button" className="btn btn--primary" disabled={catList.length === 0 || bulkBusy} onClick={() => setEditing({ product: blank(), isNew: true })}>
             + Nouveau produit
           </button>
         }
@@ -83,14 +130,36 @@ export default function RemoteProducts() {
           {catList.map((c) => <option key={c.id} value={c.id}>{c.name.fr}</option>)}
         </select>
       </div>
+      {bulkError && (
+        <div className="alert alert--bad" role="alert">
+          {bulkError} <button type="button" className="btn btn--ghost btn--sm" onClick={() => setBulkError('')}>Fermer</button>
+        </div>
+      )}
       <div className="a-tablewrap">
         <table className="a-table">
           <thead>
-            <tr><th /><th>Produit</th><th>SKU</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th>État</th><th /></tr>
+            <tr>
+              <th className="a-select">
+                <input
+                  type="checkbox"
+                  aria-label="Tout sélectionner"
+                  checked={allShown}
+                  ref={(el) => {
+                    if (el) el.indeterminate = shownSelected > 0 && !allShown
+                  }}
+                  disabled={bulkBusy || list.length === 0}
+                  onChange={(e) => toggle(list.map((p) => p.id), e.target.checked)}
+                />
+              </th>
+              <th /><th>Produit</th><th>SKU</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th>État</th><th />
+            </tr>
           </thead>
           <tbody>
             {list.map((p) => (
-              <tr key={p.id}>
+              <tr key={p.id} className={selected.has(p.id) ? 'a-row--sel' : undefined}>
+                <td className="a-select">
+                  <input type="checkbox" aria-label={`Sélectionner ${p.name.fr}`} checked={selected.has(p.id)} disabled={bulkBusy} onChange={(e) => toggle([p.id], e.target.checked)} />
+                </td>
                 <td className="a-thumb"><img src={thumb(p)} alt="" width={48} height={48} loading="lazy" className="pimg" /></td>
                 <td><strong>{p.name.fr}</strong></td>
                 <td><code>{p.sku}</code></td>
@@ -102,16 +171,52 @@ export default function RemoteProducts() {
                 <td>{p.stock}</td>
                 <td>{p.active ? <Pill tone="ok">Visible</Pill> : <Pill tone="neutral">Masqué</Pill>}</td>
                 <td className="a-rowactions">
-                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing({ product: structuredClone(p), isNew: false })}>Modifier</button>
-                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => setStockFor(p)}>Stock</button>
+                  <button type="button" className="btn btn--ghost btn--sm" disabled={bulkBusy} onClick={() => setEditing({ product: structuredClone(p), isNew: false })}>Modifier</button>
+                  <button type="button" className="btn btn--ghost btn--sm" disabled={bulkBusy} onClick={() => setStockFor(p)}>Stock</button>
                 </td>
               </tr>
             ))}
-            {!products.loading && list.length === 0 && !products.error && <tr><td colSpan={8} className="muted a-empty">Aucun produit.</td></tr>}
-            {products.loading && list.length === 0 && <tr><td colSpan={8} className="muted a-empty">Chargement…</td></tr>}
+            {!products.loading && list.length === 0 && !products.error && <tr><td colSpan={9} className="muted a-empty">Aucun produit.</td></tr>}
+            {products.loading && list.length === 0 && <tr><td colSpan={9} className="muted a-empty">Chargement…</td></tr>}
           </tbody>
         </table>
       </div>
+      {chosen.length > 0 && (
+        <div className="a-bulk" role="region" aria-label="Actions groupées">
+          <div className="a-bulk__count" aria-live="polite">
+            <strong>{chosen.length} produit(s) sélectionné(s)</strong>
+            {outsideFilter > 0 && <small>dont {outsideFilter} hors de la liste affichée</small>}
+          </div>
+          <button type="button" className="btn btn--primary btn--sm" disabled={bulkBusy} onClick={() => setPending(true)}>Publier les produits sélectionnés</button>
+          <button type="button" className="btn btn--ghost btn--sm" disabled={bulkBusy} onClick={() => setPending(false)}>Masquer les produits sélectionnés</button>
+          <button type="button" className="linkbtn" disabled={bulkBusy} onClick={() => setSelected(new Set())}>Tout désélectionner</button>
+        </div>
+      )}
+      {pending !== null && (
+        <Modal title={pending ? 'Publier les produits' : 'Masquer les produits'} onClose={closeConfirm}>
+          <p>
+            {pending
+              ? `${targets.length} produit(s) seront visibles sur la boutique.`
+              : `${targets.length} produit(s) seront masqués de la boutique. Ils restent enregistrés, rien n’est supprimé.`}
+          </p>
+          {outsideFilter > 0 && <p className="muted small">La sélection comprend {outsideFilter} produit(s) hors de la liste affichée.</p>}
+          {blocked.length > 0 && (
+            <div className="alert alert--warn" role="status">
+              {blocked.length} produit(s) incomplet(s) ne seront pas publiés. Corrigez-les avec « Modifier » :
+              <ul>
+                {blocked.slice(0, 5).map((p) => <li key={p.id}>{p.name.fr || p.sku} : {validateProduct(p)}</li>)}
+              </ul>
+              {blocked.length > 5 && <span>… et {blocked.length - 5} autre(s).</span>}
+            </div>
+          )}
+          <div className="a-actions">
+            <button type="button" className="btn btn--ghost" disabled={bulkBusy} onClick={closeConfirm}>Annuler</button>
+            <button type="button" className="btn btn--primary" disabled={bulkBusy || targets.length === 0} onClick={() => void runBulk()}>
+              {bulkBusy ? 'Mise à jour…' : pending ? 'Confirmer la publication' : 'Confirmer le masquage'}
+            </button>
+          </div>
+        </Modal>
+      )}
       {editing && <ProductForm initial={editing.product} isNew={editing.isNew} categories={catList.map((c) => ({ id: c.id, label: c.name.fr }))} onClose={() => setEditing(null)} onDone={saved} />}
       {stockFor && <StockForm product={stockFor} onClose={() => setStockFor(null)} onDone={saved} />}
     </>

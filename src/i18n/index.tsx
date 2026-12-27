@@ -1,4 +1,6 @@
 import { useCallback, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
+import { ADMIN_BASE } from '../admin/base'
 import { fr, type TKey } from './fr'
 import { en } from './en'
 import { ar } from './ar'
@@ -38,7 +40,11 @@ export function useI18n() {
 
 /** Keeps <html lang dir> in sync with the selected language. Mount once. */
 export function useDocumentLang() {
-  const lang = useStore(langStore)
+  const stored = useStore(langStore)
+  const { pathname } = useLocation()
+  // The admin is written in French: the shop language (e.g. Arabic, right-to-left) must not flip it.
+  const admin = pathname === ADMIN_BASE || pathname.startsWith(`${ADMIN_BASE}/`)
+  const lang = admin ? 'fr' : stored
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'

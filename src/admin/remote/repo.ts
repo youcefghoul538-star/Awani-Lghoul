@@ -154,6 +154,24 @@ export async function saveProductRow(c: SupabaseClient, p: AdminProduct, isNew: 
   else await done(c.from('products').update(fields).eq('id', p.id))
 }
 
+/**
+ * Shows or hides several products on the storefront: only `active` is written, nothing else.
+ * Returns the ids the database really updated (RLS can skip rows without raising an error).
+ */
+export async function setProductsActive(c: SupabaseClient, ids: string[], active: boolean): Promise<{ updated: string[]; error: string }> {
+  const updated: string[] = []
+  // ids travel in the request URL, so large selections are sent in groups
+  for (let i = 0; i < ids.length; i += 100) {
+    try {
+      const rows = await ok<Row[]>(c.from('products').update({ active }).in('id', ids.slice(i, i + 100)).select('id'))
+      updated.push(...rows.map((r) => str(r.id)))
+    } catch (e) {
+      return { updated, error: explainError(e) }
+    }
+  }
+  return { updated, error: '' }
+}
+
 /** Uploads a JPEG blob and makes it the product's single (first) image. */
 export async function setProductImage(c: SupabaseClient, productId: string, blob: Blob): Promise<string> {
   const path = `${productId}/${Date.now()}.jpg`

@@ -26,10 +26,16 @@ const gate = (el: ReactNode) => (
 )
 const lazyEl = (el: ReactNode) => <Suspense fallback={null}>{el}</Suspense>
 
-export default function App() {
+/** Needs to live inside the router: the direction depends on the current page. */
+function DocumentLang() {
   useDocumentLang()
+  return null
+}
+
+export default function App() {
   return (
     <BrowserRouter>
+      <DocumentLang />
       <ToastProvider>
         <Routes>
           <Route element={<ShopLayout />}>

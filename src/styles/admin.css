@@ -405,6 +405,52 @@ a.kpi:hover {
   margin-inline-end: 6px;
 }
 
+/* ---------- Bulk selection ---------- */
+.a-table .a-select {
+  width: 44px;
+  text-align: center;
+}
+.a-select input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.a-table tbody tr.a-row--sel {
+  background: var(--brand-soft);
+}
+.a-bulk {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+}
+.a-page > .a-bulk {
+  animation: none !important; /* must appear at once, not with the page entrance delays */
+}
+.a-bulk__count {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+}
+.a-bulk__count small {
+  color: var(--ink-3);
+}
+@media (max-width: 640px) {
+  .a-bulk .btn {
+    flex: 1 1 100%;
+  }
+}
+
 /* ---------- Modal ---------- */
 .modal {
   position: fixed;
@@ -811,7 +857,8 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(60, 45, 
 }
 
 /* ---------- Typography ---------- */
-.a-shell {
+.a-shell,
+.modal {
   font-family: 'Inter', var(--font);
   font-size: 15.5px;
   line-height: 1.55;
@@ -820,11 +867,11 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(60, 45, 
   font-feature-settings: 'cv11', 'ss01', 'tnum' 0;
 }
 .a-shell h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.2; }
-.a-shell h2 { font-size: 1.12rem; font-weight: 650; letter-spacing: -0.015em; }
-.a-shell h3 { font-weight: 650; letter-spacing: -0.01em; }
+.a-shell h2, .modal h2 { font-size: 1.12rem; font-weight: 650; letter-spacing: -0.015em; }
+.a-shell h3, .modal h3 { font-weight: 650; letter-spacing: -0.01em; }
 .a-head h1 { font-size: 1.75rem; }
 .g-hero h1 { font-size: 1.9rem; }
-.a-shell .muted { color: var(--ink-3); }
+.a-shell .muted, .modal .muted { color: var(--ink-3); }
 .a-table th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 650; color: var(--ink-3); }
 .a-table td { font-size: 0.94rem; }
 .kpi span { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.01em; }
