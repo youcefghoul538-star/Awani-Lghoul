@@ -5,6 +5,7 @@ import { ProductCard } from '../components/ProductCard'
 import { Price, ProductImage, QtyStepper, StockBadge } from '../components/ProductBits'
 import { useToast } from '../components/Toast'
 import { useI18n } from '../i18n'
+import { relatedProducts } from '../lib/relatedProducts'
 import { addToCart, addToQuote } from '../state/cart'
 import { useCatalog, useMode } from '../state/hooks'
 
@@ -19,7 +20,7 @@ export default function ProductPage() {
   useEffect(() => setQty(1), [id])
 
   const related = useMemo(
-    () => (product ? activeProducts.filter((p) => p.categoryId === product.categoryId && p.id !== product.id).slice(0, 5) : []),
+    () => (product ? relatedProducts(product, activeProducts) : []),
     [activeProducts, product],
   )
 
@@ -163,3 +164,4 @@ export default function ProductPage() {
     </article>
   )
 }
+
